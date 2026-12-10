@@ -7,7 +7,8 @@ cdnjs and fetches data/tracks.json and data/file_audit.csv. In the Dashboard art
 only its own stored files and reads data through datasets, so this copy:
   - loads Leaflet from page files leaflet.min.js / leaflet.min.css (stored in the artifact's `files`);
   - reads the tracks and the file audit from the datasets `tracks` (JSON file) and `file_audit` (CSV file);
-  - draws land from the `coastline` dataset (data/land_50m.json, Natural Earth 1:50m) instead of Esri tiles,
+  - draws land from the `coastline` dataset (data/land_50m.json, Natural Earth 1:50m v5.1.2, cut at 180 degrees;
+    world-atlas land is not cut and draws bands across the map) instead of Esri tiles,
     which the artifact can't load;
   - links the audit CSV to the GitHub Pages copy;
   - records the open tab with dash.setLink.
