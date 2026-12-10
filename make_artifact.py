@@ -7,6 +7,8 @@ cdnjs and fetches data/tracks.json and data/file_audit.csv. In the Dashboard art
 only its own stored files and reads data through datasets, so this copy:
   - loads Leaflet from page files leaflet.min.js / leaflet.min.css (stored in the artifact's `files`);
   - reads the tracks and the file audit from the datasets `tracks` (JSON file) and `file_audit` (CSV file);
+  - draws land from the `coastline` dataset (data/land_50m.json, Natural Earth 1:50m) instead of Esri tiles,
+    which the artifact can't load;
   - links the audit CSV to the GitHub Pages copy;
   - records the open tab with dash.setLink.
 Writes work/artifact/index.html.json, leaflet.min.js.json, leaflet.min.css.json ({"text": ...}).
@@ -45,6 +47,22 @@ sub("""      Promise.all([
       });
       Promise.all([null, null, tracksData()]).then(([, , data]) => {""")
 
+# basemap: outside tiles are blocked in the artifact, so draw Natural Earth land from the `coastline` dataset
+sub("""        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; <a href="https://www.esri.com">Esri</a>, Esri, DeLorme, NAVTEQ', maxZoom: 13 }).addTo(map);""",
+    """        {
+          const box = document.getElementById('tracks-map');
+          const res = (v, f) => { const e = document.createElement('span'); e.style.color = `var(${v}, ${f})`; box.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c || f; };
+          box.style.background = 'var(--color-panel)';
+          const land = res('--color-border-line', '#d6d6d6'), edge = res('--color-fg-muted', '#999999');
+          map.createPane('land').style.zIndex = 350;
+          map.attributionControl.addAttribution('Land: Natural Earth');
+          new Promise(ok => {
+            const look = () => { const c = dash.data('coastline'); if (c.status === 'ok' && c.data) { ok(typeof c.data === 'string' ? JSON.parse(c.data) : c.data); return true; } return false; };
+            if (!look()) dash.onData(look);
+          }).then(g => L.geoJSON(g, { pane: 'land', interactive: false, style: { color: edge, weight: 0.6, fillColor: land, fillOpacity: 1 } }).addTo(map));
+        }""")
+
 # file audit: from the `file_audit` dataset, all cells as text, columns in file order
 cols = (ROOT / 'data' / 'file_audit.csv').open().readline().strip().split(',')
 sub("""        fetch('data/file_audit.csv').then(r => r.text()).then(t => {
@@ -66,7 +84,7 @@ sub("b.filter(d => d.also_in.includes('Coriolis'))", "b.filter(d => (d.also_in |
 sub("    pages.forEach(p => { p.hidden = p.dataset.page !== name; });",
     "    pages.forEach(p => { p.hidden = p.dataset.page !== name; });\n    try { if (window.dash && dash.setLink) dash.setLink(h || name); } catch (e) {}")
 
-for bad in ('cdnjs.cloudflare.com', "fetch('data/"):
+for bad in ('cdnjs.cloudflare.com', "fetch('data/", 'arcgisonline'):
     if bad in page:
         raise SystemExit('left in page: ' + bad)
 json.dump({'text': page}, (OUT / 'index.html.json').open('w'))
