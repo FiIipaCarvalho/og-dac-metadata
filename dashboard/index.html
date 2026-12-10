@@ -176,7 +176,12 @@
         const map = L.map('tracks-map', { preferCanvas: true, worldCopyJump: true, zoomSnap: 0.25 });
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; <a href="https://www.esri.com">Esri</a>, Esri, DeLorme, NAVTEQ', maxZoom: 13 }).addTo(map);
-        map.fitBounds(REG.world);
+        // world view: the smallest zoom at which one world copy is as wide as the box (no empty edges), centred so it spans about 75N to 45S
+        const fillWorld = () => {
+          const w = document.getElementById('tracks-map').clientWidth || 1000;
+          map.setView([20, 10], Math.max(1, Math.ceil(4 * Math.log2(w / 256)) / 4));
+        };
+        fillWorld();
         window.ogTracksResize = () => { map.invalidateSize(); };
         const group = L.layerGroup().addTo(map);
         const deps = data.deps.map(([dep, s, inst, t0, t1, tag, og1, fmt, segs]) => {
@@ -212,7 +217,7 @@
         };
         card.addEventListener('click', e => {
           const x = e.target.closest('button'); if (!x) return;
-          if (x.dataset.reg) { map.fitBounds(REG[x.dataset.reg]); return; }
+          if (x.dataset.reg) { if (x.dataset.reg === 'world') fillWorld(); else map.fitBounds(REG[x.dataset.reg]); return; }
           if (x.dataset.win) st.win = x.dataset.win;
           if (x.dataset.by) st.by = x.dataset.by;
           draw();
