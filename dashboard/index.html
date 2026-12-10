@@ -482,7 +482,7 @@
         <tr><td>BODC</td><td>yes, for real-time datasets</td><td>yes</td><td>yes, but without byte-range access (HTTP 416); recovery files are a file collection, not query datasets</td><td>one file per dataset or deployment</td><td>recovery-only deployments read by downloading whole files</td></tr>
         <tr><td>OTN</td><td>yes</td><td>no (IOOS Glider DAC format, v3.0-noqartod)</td><td>yes</td><td>one file per profile: 1,805 to 5,014 files per deployment in the datasets checked, about 140 KB each</td><td>whole-dataset queries on many older datasets time out at the server's 90-second gateway; the same query limited to one week answers in seconds, so tracks were fetched week by week (downloading the per-profile files instead runs at about one file per second)</td></tr>
         <tr><td>Coriolis</td><td>no for the GDAC files (an Ifremer ERDDAP trajectory dataset covered 40 of the 66 Coriolis deployments active in the last 12 months, with some positions dated outside the deployment)</td><td>no (EGO)</td><td>yes (HTTP file tree)</td><td>one EGO file per deployment and mode (<code>_R</code>, <code>_P</code>)</td><td>read file by file; a few files hold no valid positions</td></tr>
-        <tr><td>IMOS</td><td>not tested (files read from AWS S3)</td><td>no (IMOS format)</td><td>yes (S3)</td><td>one file per deployment (FV00 real time, FV01 delayed mode)</td><td>read file by file</td></tr>
+        <tr><td>IMOS</td><td>no IMOS ERDDAP (files read from AWS S3); IMOS data reach Copernicus Marine through Coriolis, not on ERDDAP (see below)</td><td>no (IMOS format)</td><td>yes (S3)</td><td>one file per deployment (FV00 real time, FV01 delayed mode)</td><td>read file by file</td></tr>
       </tbody></table></div>
 
     <p><b>Querying tip.</b> For large or slow datasets, ask ERDDAP for one time window at a time (for example <code>&amp;time&gt;=2013-09-12T00:00:00Z&amp;time&lt;2013-09-19T00:00:00Z</code>) and join the pieces: ERDDAP then reads only the files covering that window. Averaging on the server (<code>orderByMean("profile_id")</code>) returns one row per profile instead of every measurement.</p>
@@ -497,6 +497,15 @@
       <li><b>The same deployment in several places.</b> Some deployments are held by more than one data centre (for example NOC deployments at BODC and Coriolis, sometimes with different content); without a shared deployment identifier a federated catalogue would list them twice.</li>
       <li><b>Metadata quality.</b> Placeholder dates (1970, catalogue end dates years ahead), missing tags and free-text QC statements carry straight through a pass-through federation; checks at the data centre, or in the federation layer, are needed.</li>
     </ol>
+
+    <h3>Reaching IMOS data without an IMOS ERDDAP</h3>
+    <p>IMOS runs no ERDDAP. We checked whether its glider data can be reached through Coriolis instead (checked 20 to 23 November 2026; method, per-deployment table and scripts in <a href="https://github.com/FiIipaCarvalho/og-dac-metadata/tree/main/audits/imos-in-coriolis">audits/imos-in-coriolis</a>).</p>
+    <ul>
+      <li><b>Coriolis glider GDAC (EGO files):</b> no IMOS deployments.</li>
+      <li><b>Copernicus Marine global in-situ product (assembled by Coriolis):</b> all 33 IMOS gliders, one file per glider. 393 of 444 IMOS deployments are present on 90% of their days or more; about 92% of IMOS glider-days are covered. The values are IMOS's delayed-mode values with IMOS flags, but they are labelled real time (<code>R</code>), have fewer variables, merge each glider's deployments into one file, and are not served by any ERDDAP. Missing: unit SL281 for 2012 to 2019 (17 deployments), SL239 for 2017 to 2018, SL210 in 2011, and IMOS missions since April 2026.</li>
+      <li><b>CORA (Coriolis delayed-mode re-analysis):</b> IMOS gliders only for August to October 2011 (three platforms, real time).</li>
+      <li><b>IMOS's own S3 archive</b> is publicly listable, with one file per deployment and delayed-mode QC. An OceanGliders ERDDAP could serve these files directly (ERDDAP can cache files from a remote URL), so IMOS would not need to run an ERDDAP. That needs IMOS's agreement, a stable file layout and a variable mapping to OG1.</li>
+    </ul>
 
     <h3>What would make it work</h3>
     <p>Recommendations for data centres, from the findings of this audit.</p>
